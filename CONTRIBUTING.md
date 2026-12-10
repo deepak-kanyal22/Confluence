@@ -71,8 +71,3 @@ npx vitest run src/lib/graph/analysis.test.ts
 
 Please do not open a public issue for a vulnerability. Report it privately to the
 repository owner with reproduction steps and the affected route or component.
-
-## License
-
-By contributing you agree that your contribution is licensed under the MIT
-License in [LICENSE](LICENSE).

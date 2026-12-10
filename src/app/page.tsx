@@ -579,7 +579,7 @@ export default async function LandingPage() {
           </nav>
         </div>
         <div className="border-t border-slate-100 py-4 text-center text-[11px] text-slate-400">
-          © {new Date().getFullYear()} Confluence. Released under the MIT licence.
+          © {new Date().getFullYear()} Confluence.
         </div>
       </footer>
     </div>
