@@ -1,6 +1,7 @@
 import { authenticate, fail, guardMutation, ok, readJson, serverError } from "@/lib/api";
 import { prisma } from "@/lib/db";
 import { startRun, RunError } from "@/lib/engine/run-service";
+import { listRuns } from "@/lib/runs/service";
 import { getWorkflow } from "@/lib/workflows/service";
 import { runRequestSchema } from "@/lib/validation";
 
@@ -20,35 +21,8 @@ export async function GET(_request: Request, { params }: Context) {
     });
     if (!workflow) return fail(404, "Workflow not found");
 
-    const runs = await prisma.run.findMany({
-      where: { workflowId: id },
-      orderBy: { startedAt: "desc" },
-      take: 40,
-      select: {
-        id: true,
-        status: true,
-        scope: true,
-        durationMs: true,
-        error: true,
-        startedAt: true,
-        finishedAt: true,
-        _count: { select: { nodeRuns: true } },
-        workflow: { select: { id: true, name: true } },
-      },
-    });
-
     return ok({
-      runs: runs.map((run) => ({
-        id: run.id,
-        status: run.status,
-        scope: run.scope,
-        durationMs: run.durationMs,
-        error: run.error,
-        startedAt: run.startedAt.toISOString(),
-        finishedAt: run.finishedAt?.toISOString() ?? null,
-        nodeCount: run._count.nodeRuns,
-        workflow: run.workflow,
-      })),
+      runs: await listRuns(auth.user.id, { workflowId: id, limit: 40 }),
     });
   } catch (error) {
     return serverError(error, "list runs");
