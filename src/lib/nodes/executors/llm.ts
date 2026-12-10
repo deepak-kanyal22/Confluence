@@ -18,14 +18,19 @@ export const llmExecutor: NodeExecutor = async ({
   inputs,
   userId,
   signal,
+  aiDefaults,
 }) => {
   const requested = asString(node.data.provider, "auto");
-  const provider = resolveProvider(requested);
+  const choice =
+    requested === "auto" && aiDefaults?.provider
+      ? aiDefaults.provider
+      : requested;
+  const provider = resolveProvider(choice);
   if (!provider) {
     throw new ProviderUnavailableError(
-      requested === "auto" || requested === "none"
+      choice === "auto" || choice === "none"
         ? "No AI provider is configured. Add GEMINI_API_KEY, OPENAI_API_KEY, or OLLAMA_BASE_URL to .env.local, then restart the server."
-        : `${requested} is not configured. Add its credentials to .env.local, then restart the server.`,
+        : `${choice} is not configured. Add its credentials to .env.local, then restart the server.`,
     );
   }
 
@@ -40,7 +45,10 @@ export const llmExecutor: NodeExecutor = async ({
 
   const response = await chat({
     provider,
-    model: asString(node.data.model).trim() || provider.model,
+    model:
+      asString(node.data.model).trim() ||
+      (aiDefaults?.provider === choice ? aiDefaults?.model : null) ||
+      provider.model,
     system: system || undefined,
     prompt,
     images,

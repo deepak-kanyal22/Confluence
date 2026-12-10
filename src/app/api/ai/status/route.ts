@@ -1,5 +1,5 @@
 import { authenticate, ok } from "@/lib/api";
-import { providerConfigs, resolveProvider } from "@/lib/env";
+import { aiStatus } from "@/lib/ai/status";
 
 export const dynamic = "force-dynamic";
 
@@ -8,18 +8,5 @@ export async function GET() {
   const auth = await authenticate();
   if (!auth.ok) return auth.response;
 
-  const configs = providerConfigs();
-  const active = resolveProvider(null);
-
-  return ok({
-    available: Boolean(active),
-    activeProvider: active?.id ?? null,
-    mode: (process.env.AI_PROVIDER ?? "auto").toLowerCase(),
-    providers: Object.values(configs).map((config) => ({
-      id: config.id,
-      label: config.label,
-      model: config.model,
-      configured: config.configured,
-    })),
-  });
+  return ok(aiStatus());
 }
