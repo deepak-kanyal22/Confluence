@@ -81,7 +81,8 @@ export async function GET(request: Request, { params }: Context) {
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
         let closed = false;
-        let unsubscribe: (() => void) | undefined;
+        // Declared before the handlers that close over it, assigned on subscribe.
+        let unsubscribe: (() => void) | undefined; // eslint-disable-line prefer-const
 
         const send = (payload: unknown) => {
           if (closed) return;
