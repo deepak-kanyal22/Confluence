@@ -25,6 +25,7 @@ import {
   Check,
   CirclePlay,
   History,
+  Keyboard,
   LayoutGrid,
   Loader2,
   PanelRight,
@@ -128,6 +129,15 @@ type RunDetailPayload = {
   };
 };
 
+const SHORTCUTS: ReadonlyArray<readonly [readonly string[], string]> = [
+  [["⌘", "S"], "Save the workflow"],
+  [["⌘", "↵"], "Run the whole graph"],
+  [["⌫"], "Delete the selected node"],
+  [["⇧", "drag"], "Select several nodes"],
+  [["space", "drag"], "Pan the canvas"],
+  [["?"], "Show this list"],
+];
+
 export function WorkflowEditor({ workflow }: { workflow: WorkflowDetail }) {
   return (
     <ReactFlowProvider>
@@ -151,6 +161,7 @@ function Editor({ workflow }: { workflow: WorkflowDetail }) {
   const [tab, setTab] = useState<TabId>("run");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -797,6 +808,16 @@ function Editor({ workflow }: { workflow: WorkflowDetail }) {
         event.preventDefault();
         void startRun("FULL");
       }
+      if (event.key === "?" && !mod) {
+        const target = event.target as HTMLElement | null;
+        const typing =
+          target?.isContentEditable ||
+          ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName ?? "");
+        if (!typing) {
+          event.preventDefault();
+          setShortcutsOpen((open) => !open);
+        }
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -882,6 +903,17 @@ function Editor({ workflow }: { workflow: WorkflowDetail }) {
         >
           <Plus className="h-4 w-4" aria-hidden />
           <span className="hidden sm:inline">Add node</span>
+        </Button>
+
+        <Button
+          variant="secondary"
+          size="icon"
+          className="hidden sm:inline-flex"
+          onClick={() => setShortcutsOpen(true)}
+          aria-label="Keyboard shortcuts"
+          title="Keyboard shortcuts (?)"
+        >
+          <Keyboard className="h-4 w-4" aria-hidden />
         </Button>
 
         <Button
@@ -1099,6 +1131,39 @@ function Editor({ workflow }: { workflow: WorkflowDetail }) {
         <div className="flex justify-center py-2">
           <NodePicker nodes={nodes} onAdd={addNode} />
         </div>
+      </Dialog>
+
+      <Dialog
+        open={shortcutsOpen}
+        onClose={() => setShortcutsOpen(false)}
+        title="Keyboard shortcuts"
+        description="Canvas actions, without leaving the graph."
+        size="sm"
+      >
+        <dl className="divide-y divide-slate-100 text-[12px]">
+          {SHORTCUTS.map(([keys, label]) => (
+            <div
+              key={label}
+              className="flex items-center justify-between gap-4 py-2"
+            >
+              <dt className="text-slate-600">{label}</dt>
+              <dd className="flex shrink-0 gap-1">
+                {keys.map((key) => (
+                  <kbd
+                    key={key}
+                    className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] text-ink-700 shadow-[inset_0_-1px_0_rgb(15_23_42/0.08)]"
+                  >
+                    {key}
+                  </kbd>
+                ))}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-3 text-[10px] leading-relaxed text-slate-400">
+          Use Ctrl instead of ⌘ on Windows and Linux. Press ? anywhere on the
+          canvas to reopen this list.
+        </p>
       </Dialog>
     </div>
   );
