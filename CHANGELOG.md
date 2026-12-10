@@ -36,7 +36,9 @@ Initial release of the independent Confluence implementation.
   boundary, loading skeletons, and reproducible Playwright screenshots.
 - Hardening response headers (CSP frame-ancestors, nosniff, referrer and
   permissions policy).
-- 85 unit tests, typecheck, lint, and a production build gate.
+- Cursor pagination for cross-workflow run history.
+- Keyboard shortcut reference (`?`) and copy-to-clipboard for run outputs.
+- 104 unit tests, typecheck, lint, and a production build gate.
 
 ### Security
 
@@ -44,6 +46,14 @@ Initial release of the independent Confluence implementation.
 - Runs execute the persisted graph rather than browser-supplied JSON.
 - Uploads are decoded by sharp and served only to their owner.
 - AI keys stay server-side; provider status exposes configuration state only.
+
+### Fixed
+
+- The SSE handler could mark a run that finished during its initial read as
+  interrupted; it now claims the row atomically before doing so.
+- React Flow default node styles no longer override the protected input node.
+- Freshly opened workflows stay "Saved" instead of saving on measurement.
+- Secondary editor actions no longer crowd the workflow name on phones.
 
 ### Known limitations
 
