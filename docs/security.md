@@ -20,6 +20,23 @@ exposing it to the internet.
 - Sign-in, sign-up, password changes, and uploads are rate limited in memory.
   Limits are per-process; a multi-replica deployment needs a shared limiter.
 
+## Response headers
+
+Every response from `next.config.ts` carries:
+
+| Header | Value |
+| --- | --- |
+| `Content-Security-Policy` | `frame-ancestors 'none'; base-uri 'self'; form-action 'self'` |
+| `X-Frame-Options` | `DENY` |
+| `X-Content-Type-Options` | `nosniff` |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` |
+| `Permissions-Policy` | camera, microphone, geolocation, and payment disabled |
+| `Cross-Origin-Opener-Policy` | `same-origin` |
+
+The CSP intentionally does not restrict scripts or styles: Next.js injects inline
+bootstrap markup. It blocks framing, base-tag hijacking, and cross-origin form
+submission, which are the relevant risks for this app.
+
 ## Request protection
 
 - Every JSON mutation requires a same-origin `Origin` header. Non-browser clients

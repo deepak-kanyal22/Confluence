@@ -35,6 +35,13 @@ async function main() {
   const page = await context.newPage();
   page.setDefaultTimeout(20_000);
 
+  await page.goto("/");
+  await settle(page);
+  await page.screenshot({
+    path: path.join(outDir, "landing.png"),
+    fullPage: true,
+  });
+
   await page.goto("/sign-in");
   await settle(page);
   await page.screenshot({ path: path.join(outDir, "sign-in.png") });

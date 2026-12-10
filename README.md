@@ -9,7 +9,7 @@ credentials â€” image cropping, templating, and data routing run fully offline â
 and adds language-model nodes when you configure Gemini, an OpenAI-compatible
 endpoint, or Ollama.
 
-![Dashboard showing workflow cards](docs/screenshots/dashboard.png)
+![Confluence landing page](docs/screenshots/landing.png)
 
 ## Highlights
 
@@ -34,13 +34,19 @@ endpoint, or Ollama.
 
 ## Screenshots
 
-| Editor | Run detail |
+| Dashboard | Workflow editor |
 | --- | --- |
-| ![Workflow canvas](docs/screenshots/editor.png) | ![Node outputs](docs/screenshots/editor-run.png) |
+| ![Workflow cards](docs/screenshots/dashboard.png) | ![Node canvas](docs/screenshots/editor.png) |
 
-| Runs | Settings |
+| Live run results | Run history |
 | --- | --- |
-| ![Run history](docs/screenshots/runs.png) | ![Settings](docs/screenshots/settings.png) |
+| ![Streamed node outputs](docs/screenshots/editor-run.png) | ![Cross-workflow run history](docs/screenshots/runs.png) |
+
+| Settings | Sign in |
+| --- | --- |
+| ![Account, AI, and storage settings](docs/screenshots/settings.png) | ![Sign-in screen](docs/screenshots/sign-in.png) |
+
+Regenerate them with `npm run screenshots` against a running instance.
 
 ## Quick start
 
