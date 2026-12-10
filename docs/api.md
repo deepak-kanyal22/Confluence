@@ -93,9 +93,17 @@ Copies the workflow and graph under a unique name.
 partial scopes. Returns `{ "runId": "…" }` immediately. Up to three runs per user
 may be active. Execution uses the **saved** graph.
 
-### `GET /api/runs?limit=40&workflowId=…`
+### `GET /api/runs?limit=40&workflowId=…&before=…`
 
 Recent runs across every workflow the user owns. `limit` is clamped to 1–100.
+Responses include `nextCursor`; pass it back as `before` to page backwards:
+
+```json
+{ "runs": [], "nextCursor": "cmxh…" }
+```
+
+The cursor is exclusive and the list is ordered by start time, then id, so runs
+started in the same millisecond keep a stable order.
 
 ### `GET /api/runs/:id`
 
