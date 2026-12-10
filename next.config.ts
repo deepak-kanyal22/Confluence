@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Prisma and sharp ship native binaries; keep them out of the server bundle.
+  serverExternalPackages: ["@prisma/client", "sharp"],
   turbopack: {
     rules: {
       "*.css": {
@@ -11,6 +10,10 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  experimental: {
+    // Uploads are streamed through a route handler, not a server action.
+    serverActions: { bodySizeLimit: "12mb" },
   },
 };
 
