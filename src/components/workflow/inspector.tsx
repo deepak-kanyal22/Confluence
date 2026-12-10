@@ -7,6 +7,7 @@ import {
   Bot,
   Braces,
   Circle,
+  Copy,
   Crop as CropIcon,
   ImagePlus,
   Info,
@@ -499,6 +500,7 @@ export function Inspector({
   description,
   onDescriptionChange,
   onChange,
+  onDuplicate,
   onDelete,
 }: {
   node: CanvasNode | null;
@@ -508,6 +510,7 @@ export function Inspector({
   description: string;
   onDescriptionChange: (value: string) => void;
   onChange: (nodeId: string, patch: Record<string, unknown>) => void;
+  onDuplicate: (nodeId: string) => void;
   onDelete: (nodeId: string) => void;
 }) {
   if (!node || !node.type) {
@@ -584,16 +587,27 @@ export function Inspector({
             This node is required by every workflow and cannot be deleted.
           </p>
         ) : (
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            className="w-full text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-            onClick={() => onDelete(node.id)}
-          >
-            <Trash2 className="h-3.5 w-3.5" aria-hidden />
-            Delete node
-          </Button>
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => onDuplicate(node.id)}
+            >
+              <Copy className="h-3.5 w-3.5" aria-hidden />
+              Duplicate
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+              onClick={() => onDelete(node.id)}
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden />
+              Delete
+            </Button>
+          </div>
         )}
       </div>
     </div>
