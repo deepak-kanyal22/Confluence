@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
+  HardDrive,
+  Image as ImageIcon,
   KeyRound,
   ShieldCheck,
   Sparkles,
@@ -18,6 +20,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input, Select } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
+import { formatBytes } from "@/lib/utils/format";
 import { cn } from "@/lib/utils/cn";
 
 type Settings = {
@@ -25,10 +28,24 @@ type Settings = {
   defaultModel: string | null;
 };
 
+type StorageItem = {
+  id: string;
+  url: string;
+  width: number | null;
+  height: number | null;
+  size: number;
+};
+
 type Props = {
   user: { name: string; email: string; createdAt: string };
   settings: Settings;
   ai: AiStatus;
+  storage: {
+    count: number;
+    bytes: number;
+    recent: StorageItem[];
+  };
+  maxUploadMb: number;
 };
 
 const PROVIDERS = [
@@ -121,7 +138,13 @@ function Section({
   );
 }
 
-export function SettingsView({ user, settings, ai: initialAi }: Props) {
+export function SettingsView({
+  user,
+  settings,
+  ai: initialAi,
+  storage,
+  maxUploadMb,
+}: Props) {
   const router = useRouter();
 
   const [name, setName] = useState(user.name);
@@ -502,6 +525,69 @@ export function SettingsView({ user, settings, ai: initialAi }: Props) {
               response nodes still run; LLM nodes fail with a clear message.
             </p>
           </div>
+        </Section>
+
+        <Section
+          id="storage"
+          icon={<HardDrive className="h-4 w-4" />}
+          title="Image storage"
+          description="Uploads are private to your account, re-encoded as WebP, and counted here. Removing a workflow does not delete its generated images."
+        >
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2.5">
+            <span className="text-[12px] text-slate-600">
+              <strong className="font-semibold text-ink-900">
+                {storage.count}
+              </strong>{" "}
+              image{storage.count === 1 ? "" : "s"}
+            </span>
+            <span className="text-[12px] text-slate-600">
+              <strong className="font-semibold text-ink-900">
+                {formatBytes(storage.bytes)}
+              </strong>{" "}
+              on disk
+            </span>
+            <span className="ml-auto text-[10px] text-slate-400">
+              Limit per upload: {maxUploadMb} MB
+            </span>
+          </div>
+
+          {storage.recent.length ? (
+            <ul className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-8">
+              {storage.recent.map((item) => (
+                <li key={item.id}>
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    title={
+                      item.width && item.height
+                        ? `${item.width} × ${item.height}px · ${formatBytes(item.size)}`
+                        : formatBytes(item.size)
+                    }
+                    className="group block overflow-hidden rounded-lg border border-slate-200 bg-slate-50"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={item.url}
+                      alt="Recent upload"
+                      loading="lazy"
+                      className="aspect-square w-full object-cover transition-transform group-hover:scale-105"
+                    />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 flex items-center gap-2 rounded-lg border border-dashed border-slate-200 px-3 py-4 text-[11px] text-slate-400">
+              <ImageIcon className="h-4 w-4" aria-hidden />
+              No uploads yet. Add an image field to a workflow to store one.
+            </p>
+          )}
+
+          <p className="mt-3 text-[10px] leading-relaxed text-slate-400">
+            Set MAX_UPLOAD_MB on the server to change the per-file limit.
+            Account deletion removes every stored image.
+          </p>
         </Section>
 
         <Section
