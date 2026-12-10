@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 
@@ -26,31 +26,26 @@ export function Dialog({
   size?: "sm" | "md" | "lg" | "xl";
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || !mounted) return;
+    if (!el) return;
     if (open && !el.open) el.showModal();
     if (!open && el.open) el.close();
-  }, [open, mounted]);
+  }, [open]);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || !mounted) return;
+    if (!el) return;
     const onCancel = (event: Event) => {
       event.preventDefault();
       onClose();
     };
     el.addEventListener("cancel", onCancel);
     return () => el.removeEventListener("cancel", onCancel);
-  }, [onClose, mounted]);
+  }, [onClose]);
 
-  if (!mounted || !open) return null;
+  if (!open) return null;
 
   const widths = {
     sm: "max-w-sm",

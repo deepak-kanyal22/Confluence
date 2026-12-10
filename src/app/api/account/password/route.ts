@@ -1,4 +1,4 @@
-import { authenticate, clientIp, fail, guardMutation, ok, readJson, serverError } from "@/lib/api";
+import { clientIp, fail, guardMutation, ok, readJson, serverError } from "@/lib/api";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { rateLimit } from "@/lib/auth/rate-limit";
 import { getSession } from "@/lib/auth/session";
