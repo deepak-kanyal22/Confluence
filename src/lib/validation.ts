@@ -103,3 +103,23 @@ export const settingsSchema = z.object({
   defaultProvider: z.enum(["auto", "gemini", "openai", "ollama"]),
   defaultModel: z.string().trim().max(120).nullable().optional(),
 });
+
+/* ── Account ─────────────────────────────────────────────────────────────── */
+
+export const updateProfileSchema = z.object({
+  name: z.string().trim().min(2, "Enter your name").max(60, "Name is too long"),
+});
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Enter your current password").max(200),
+    newPassword: passwordSchema,
+  })
+  .refine((value) => value.currentPassword !== value.newPassword, {
+    message: "Choose a password you have not used here before",
+    path: ["newPassword"],
+  });
+
+export const deleteAccountSchema = z.object({
+  password: z.string().min(1, "Confirm your password").max(200),
+});
