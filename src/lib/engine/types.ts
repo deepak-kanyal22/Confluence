@@ -7,6 +7,11 @@ import type {
 
 export type NodeInputs = Record<string, unknown[]>;
 
+export type AiDefaults = {
+  provider: string;
+  model: string | null;
+};
+
 export type NodeExecutionContext = {
   node: GraphNode;
   /** Incoming values grouped by target handle. Multi-connect handles keep order. */
@@ -14,6 +19,8 @@ export type NodeExecutionContext = {
   signal: AbortSignal;
   /** Owner of the run; scopes uploads created by image nodes. */
   userId: string;
+  /** The owner's saved defaults, used when a node asks for "auto". */
+  aiDefaults?: AiDefaults;
 };
 
 export type NodeExecutor = (
@@ -86,6 +93,7 @@ export interface RunRecorder {
 export type ExecuteOptions = {
   runId: string;
   userId: string;
+  aiDefaults?: AiDefaults;
   nodes: GraphNode[];
   edges: GraphEdge[];
   executors: ExecutorMap;

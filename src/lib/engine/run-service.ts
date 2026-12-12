@@ -202,6 +202,13 @@ export async function startRun(options: {
     boundary: resolved.scope.boundary,
   });
 
+  const saved = await prisma.userSettings
+    .findUnique({
+      where: { userId: options.userId },
+      select: { defaultProvider: true, defaultModel: true },
+    })
+    .catch(() => null);
+
   const run = await prisma.run.create({
     data: {
       workflowId: options.workflowId,
@@ -220,6 +227,10 @@ export async function startRun(options: {
   void executeGraph({
     runId: run.id,
     userId: options.userId,
+    aiDefaults: {
+      provider: saved?.defaultProvider ?? "auto",
+      model: saved?.defaultModel ?? null,
+    },
     nodes: resolved.scope.nodes,
     edges: resolved.scope.edges,
     executors,

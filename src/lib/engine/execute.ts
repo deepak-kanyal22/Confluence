@@ -99,6 +99,7 @@ export async function executeGraph(
   const {
     runId,
     userId,
+    aiDefaults,
     nodes,
     edges,
     executors,
@@ -278,7 +279,7 @@ export async function executeGraph(
         const guard = abortGuard(combined);
         try {
           return await Promise.race([
-            executor({ node, inputs, signal: combined, userId }),
+            executor({ node, inputs, signal: combined, userId, aiDefaults }),
             guard.promise,
           ]);
         } finally {
