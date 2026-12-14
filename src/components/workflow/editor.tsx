@@ -7,7 +7,6 @@ import {
   BackgroundVariant,
   Controls,
   MiniMap,
-  Panel,
   ReactFlow,
   ReactFlowProvider,
   addEdge,
@@ -165,6 +164,19 @@ function Editor({ workflow }: { workflow: WorkflowDetail }) {
   const [historyLoading, setHistoryLoading] = useState(true);
 
   const { screenToFlowPosition, fitView, setCenter } = useReactFlow();
+
+  // The canvas sits beside a fixed-width inspector. React Flow's initial
+  // `fitView` can run before that panel occupies its final width, which leaves
+  // the right-hand node clipped. Refit once after the first layout settles.
+  const didFitRef = useRef(false);
+  useEffect(() => {
+    if (didFitRef.current) return;
+    didFitRef.current = true;
+    const timer = window.setTimeout(() => {
+      void fitView({ padding: "10%", maxZoom: 1.05 });
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [fitView]);
 
   const nodesRef = useRef(nodes);
   const edgesRef = useRef(edges);
@@ -574,6 +586,8 @@ function Editor({ workflow }: { workflow: WorkflowDetail }) {
   const handleNodesChange = useCallback<OnNodesChange<CanvasNodeType>>(
     (changes) => {
       onNodesChange(changes);
+      // `dimensions` changes are React Flow measuring nodes; treating them as
+      // edits would mark a freshly loaded graph dirty and trigger a no-op save.
       const structural = changes
         .toArray()
         .some(
@@ -581,8 +595,7 @@ function Editor({ workflow }: { workflow: WorkflowDetail }) {
             change.type === "position" ||
             change.type === "remove" ||
             change.type === "add" ||
-            change.type === "replace" ||
-            change.type === "dimensions",
+            change.type === "replace",
         );
       if (structural) markDirty();
     },
@@ -698,6 +711,27 @@ function Editor({ workflow }: { workflow: WorkflowDetail }) {
       markDirty();
     },
     [setNodes, setEdges, markDirty],
+  );
+
+  const duplicateNode = useCallback(
+    (nodeId: string) => {
+      const source = nodesRef.current.find((node) => node.id === nodeId);
+      if (!source || !source.type) return;
+      if (isProtectedNode({ type: source.type as NodeType })) return;
+      const copy = createNode(
+        source.type as NodeType,
+        { x: source.position.x + 48, y: source.position.y + 48 },
+        structuredClone(source.data),
+      );
+      setNodes((prev) => [
+        ...prev.map((node) => ({ ...node, selected: false })),
+        { ...toCanvasNode(copy), selected: true },
+      ]);
+      setSelectedId(copy.id);
+      markDirty();
+      toast.success("Node duplicated");
+    },
+    [setNodes, markDirty],
   );
 
   const deleteNode = useCallback(
@@ -843,6 +877,16 @@ function Editor({ workflow }: { workflow: WorkflowDetail }) {
         <Button
           variant="secondary"
           size="sm"
+          onClick={() => setPickerOpen(true)}
+          title="Add a node"
+        >
+          <Plus className="h-4 w-4" aria-hidden />
+          <span className="hidden sm:inline">Add node</span>
+        </Button>
+
+        <Button
+          variant="secondary"
+          size="sm"
           className="hidden sm:inline-flex"
           onClick={tidy}
           title="Auto layout"
@@ -914,7 +958,7 @@ function Editor({ workflow }: { workflow: WorkflowDetail }) {
               onSelectionChange={onSelectionChange}
               isValidConnection={isValidConnection}
               fitView
-              fitViewOptions={{ padding: 0.25 }}
+              fitViewOptions={{ padding: "10%", maxZoom: 1.05 }}
               minZoom={0.2}
               maxZoom={1.8}
               snapToGrid
@@ -939,15 +983,6 @@ function Editor({ workflow }: { workflow: WorkflowDetail }) {
                 nodeColor={(node) => MINIMAP_COLORS[node.type ?? ""] ?? "#94a3b8"}
                 maskColor="rgb(241 245 249 / 0.7)"
               />
-              <Panel position="top-left" className="!m-3 !hidden sm:!block">
-                <NodePicker nodes={nodes} onAdd={addNode} />
-              </Panel>
-              <Panel position="bottom-left" className="!m-3 sm:!hidden">
-                <Button size="sm" onClick={() => setPickerOpen(true)}>
-                  <Plus className="h-4 w-4" aria-hidden />
-                  Add node
-                </Button>
-              </Panel>
             </ReactFlow>
           </RuntimeProvider>
         </div>
@@ -1020,6 +1055,7 @@ function Editor({ workflow }: { workflow: WorkflowDetail }) {
                   markDirty();
                 }}
                 onChange={updateNodeData}
+                onDuplicate={duplicateNode}
                 onDelete={deleteNode}
               />
             ) : null}
