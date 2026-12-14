@@ -62,3 +62,8 @@ export type RunSnapshot = {
   startedAt: string;
   finishedAt: string | null;
 };
+
+export type RunDetail = RunSummary & {
+  workflowId: string;
+  nodeRuns: NodeRunView[];
+};
