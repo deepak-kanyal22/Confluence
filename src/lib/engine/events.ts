@@ -10,7 +10,7 @@ type Entry = { events: EngineEvent[]; expiresAt: number };
  * client that connects a moment late still receives every node transition.
  * Held on globalThis to survive module reloads during development.
  */
-class RunEventBus {
+export class RunEventBus {
   private entries = new Map<string, Entry>();
   private listeners = new Map<string, Set<(event: EngineEvent) => void>>();
 
