@@ -52,7 +52,7 @@ function RunRow({
       <button
         type="button"
         onClick={() => onOpen(run)}
-        className="group grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left shadow-sm transition-colors hover:border-slate-300 hover:bg-slate-50/70 sm:grid-cols-[auto_minmax(0,1.5fr)_minmax(0,0.8fr)_auto_auto] sm:px-4"
+        className="group grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left shadow-sm transition-colors hover:border-slate-300 hover:bg-slate-50/70 sm:grid-cols-[auto_minmax(0,1.5fr)_minmax(0,0.8fr)_auto_auto_auto] sm:px-4"
       >
         <StatusBadge status={run.status} />
 
