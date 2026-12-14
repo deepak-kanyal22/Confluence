@@ -7,7 +7,6 @@ import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { toast } from "@/components/ui/toast";
 import { signInSchema, signUpSchema } from "@/lib/validation";
 
 type Mode = "sign-in" | "sign-up";
@@ -76,7 +75,6 @@ export function AuthForm({
         return;
       }
 
-      toast.success(isSignUp ? "Account created" : "Welcome back");
       const destination =
         next && next.startsWith("/") && !next.startsWith("//")
           ? next
