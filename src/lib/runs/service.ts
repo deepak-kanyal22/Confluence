@@ -40,9 +40,13 @@ function toSummary(row: SummaryRow): RunSummary {
   };
 }
 
+/**
+ * Newest-first run summaries. `before` is a run id used as an exclusive cursor;
+ * ordering includes the id so runs started in the same millisecond stay stable.
+ */
 export async function listRuns(
   userId: string,
-  options: { limit?: number; workflowId?: string } = {},
+  options: { limit?: number; workflowId?: string; before?: string } = {},
 ): Promise<RunSummary[]> {
   const limit = Math.min(100, Math.max(1, options.limit ?? 40));
   const rows = await prisma.run.findMany({
@@ -50,11 +54,19 @@ export async function listRuns(
       userId,
       ...(options.workflowId ? { workflowId: options.workflowId } : {}),
     },
-    orderBy: { startedAt: "desc" },
+    orderBy: [{ startedAt: "desc" }, { id: "desc" }],
     take: limit,
+    ...(options.before
+      ? { cursor: { id: options.before }, skip: 1 }
+      : {}),
     select: summarySelect,
   });
   return rows.map(toSummary);
+}
+
+/** The cursor for the next page, or null when the page was not full. */
+export function nextRunCursor(runs: RunSummary[], limit: number): string | null {
+  return runs.length === limit ? runs[runs.length - 1]?.id ?? null : null;
 }
 
 export async function getRunDetail(

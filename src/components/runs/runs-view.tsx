@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
+  ChevronDown,
   Clock,
   History,
   Loader2,
@@ -140,7 +141,7 @@ function NodeRun({ node }: { node: NodeRunView }) {
               {result === undefined || result === null ? (
                 <p className="text-[11px] italic text-slate-400">No output</p>
               ) : (
-                <ResultValue value={result} />
+                <ResultValue value={result} copyable />
               )}
             </div>
           </div>
@@ -160,8 +161,16 @@ function NodeRun({ node }: { node: NodeRunView }) {
   );
 }
 
-export function RunsView({ initialRuns }: { initialRuns: RunSummary[] }) {
+export function RunsView({
+  initialRuns,
+  initialCursor,
+}: {
+  initialRuns: RunSummary[];
+  initialCursor: string | null;
+}) {
   const [runs, setRuns] = useState(initialRuns);
+  const [cursor, setCursor] = useState(initialCursor);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [refreshing, setRefreshing] = useState(false);
@@ -177,8 +186,12 @@ export function RunsView({ initialRuns }: { initialRuns: RunSummary[] }) {
       async (quiet = false) => {
         if (!quiet) setRefreshing(true);
         try {
-          const data = await api<{ runs: RunSummary[] }>("/api/runs?limit=60");
+          const data = await api<{
+            runs: RunSummary[];
+            nextCursor: string | null;
+          }>("/api/runs?limit=60");
           setRuns(data.runs);
+          setCursor(data.nextCursor);
         } catch (error) {
           if (!quiet) {
             toast.error(
@@ -209,6 +222,29 @@ export function RunsView({ initialRuns }: { initialRuns: RunSummary[] }) {
         .includes(needle);
     });
   }, [runs, query, status]);
+
+  async function loadMore() {
+    if (!cursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const data = await api<{
+        runs: RunSummary[];
+        nextCursor: string | null;
+      }>(`/api/runs?limit=60&before=${encodeURIComponent(cursor)}`);
+      setRuns((previous) => {
+        const seen = new Set(previous.map((run) => run.id));
+        return [...previous, ...data.runs.filter((run) => !seen.has(run.id))];
+      });
+      setCursor(data.nextCursor);
+    } catch (error) {
+      toast.error(
+        "Could not load older runs",
+        error instanceof Error ? error.message : undefined,
+      );
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   async function openRun(run: RunSummary) {
     const request = ++detailRequest.current;
@@ -287,11 +323,27 @@ export function RunsView({ initialRuns }: { initialRuns: RunSummary[] }) {
       </div>
 
       {filtered.length ? (
-        <ul className="mt-4 space-y-2">
-          {filtered.map((run) => (
-            <RunRow key={run.id} run={run} onOpen={openRun} />
-          ))}
-        </ul>
+        <>
+          <ul className="mt-4 space-y-2">
+            {filtered.map((run) => (
+              <RunRow key={run.id} run={run} onOpen={openRun} />
+            ))}
+          </ul>
+          {cursor ? (
+            <div className="mt-4 flex justify-center">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void loadMore()}
+                loading={loadingMore}
+                disabled={loadingMore}
+              >
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+                Load older runs
+              </Button>
+            </div>
+          ) : null}
+        </>
       ) : runs.length ? (
         <div className="mt-6">
           <EmptyState
