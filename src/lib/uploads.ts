@@ -179,30 +179,7 @@ export async function deleteUploadsForUser(userId: string): Promise<void> {
 const MAX_REMOTE_BYTES = 15 * 1024 * 1024;
 const LOCAL_URL = /^\/api\/files\/([a-f0-9-]{36}\.webp)$/;
 
-/** Reject obvious SSRF targets before fetching a user-supplied URL. */
-function isBlockedHost(hostname: string): boolean {
-  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  if (
-    host === "localhost" ||
-    host === "0.0.0.0" ||
-    host.endsWith(".localhost") ||
-    host.endsWith(".internal")
-  ) {
-    return true;
-  }
-  const v4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (v4) {
-    const [a, b] = [Number(v4[1]), Number(v4[2])];
-    if (a === 10 || a === 127 || a === 0) return true;
-    if (a === 169 && b === 254) return true;
-    if (a === 192 && b === 168) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-  }
-  if (host === "::1" || host.startsWith("fc") || host.startsWith("fd")) {
-    return true;
-  }
-  return false;
-}
+import { isBlockedHost } from "@/lib/uploads/network";
 
 /**
  * Read image bytes from a local upload or a remote URL. Local references never
