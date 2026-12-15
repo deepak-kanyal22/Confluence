@@ -166,7 +166,7 @@ export function RunPanel({
               <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-brand-800">
                 Result
               </p>
-              <ResultValue value={result} />
+              <ResultValue value={result} copyable />
             </div>
           ) : null}
         </>
@@ -239,7 +239,7 @@ export function RunPanel({
                   </p>
                   <div className="mt-1">
                     {nodeRuntime?.output ? (
-                      <ResultValue value={nodeRuntime.output} />
+                      <ResultValue value={nodeRuntime.output} copyable />
                     ) : (
                       <p className="text-[11px] italic text-slate-400">
                         {status === "PENDING"

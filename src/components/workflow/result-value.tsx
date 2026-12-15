@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Check, Copy } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 
 const IMAGE_URL =
@@ -7,12 +11,53 @@ export function looksLikeImage(value: string): boolean {
   return IMAGE_URL.test(value.trim());
 }
 
+function CopyAction({ value }: { value: string }) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (timer.current) window.clearTimeout(timer.current);
+    },
+    [],
+  );
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      if (timer.current) window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      // Clipboard access can be denied; the value stays selectable.
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => void copy()}
+      aria-label={copied ? "Copied" : "Copy value"}
+      title={copied ? "Copied" : "Copy value"}
+      className="absolute right-1 top-1 z-10 rounded-md border border-slate-200 bg-white/90 p-1 text-slate-400 shadow-sm backdrop-blur transition-colors hover:text-ink-800 focus-visible:text-ink-800"
+    >
+      {copied ? (
+        <Check className="h-3 w-3 text-brand-600" aria-hidden />
+      ) : (
+        <Copy className="h-3 w-3" aria-hidden />
+      )}
+    </button>
+  );
+}
+
 export function ResultValue({
   value,
   className,
+  copyable = false,
 }: {
   value: unknown;
   className?: string;
+  copyable?: boolean;
 }) {
   if (value === null || value === undefined) {
     return <p className={cn("text-xs italic text-slate-400", className)}>No value</p>;
@@ -38,7 +83,7 @@ export function ResultValue({
         />
       );
     }
-    return (
+    const body = (
       <p
         className={cn(
           "whitespace-pre-wrap break-words text-[13px] leading-relaxed text-ink-800",
@@ -47,6 +92,13 @@ export function ResultValue({
       >
         {value}
       </p>
+    );
+    if (!copyable) return body;
+    return (
+      <div className="relative pr-7">
+        <CopyAction value={value} />
+        {body}
+      </div>
     );
   }
 
@@ -64,14 +116,22 @@ export function ResultValue({
   } catch {
     text = String(value);
   }
-  return (
+  const body = (
     <pre
       className={cn(
         "max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-slate-50 p-2 font-mono text-[11px] leading-relaxed text-ink-800",
+        copyable && "pr-8",
         className,
       )}
     >
       {text}
     </pre>
+  );
+  if (!copyable) return body;
+  return (
+    <div className="relative">
+      <CopyAction value={text} />
+      {body}
+    </div>
   );
 }
