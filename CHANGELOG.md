@@ -33,7 +33,9 @@ Initial release of the independent Confluence implementation.
 - Settings for profile, password, AI defaults, storage usage, and password-
   confirmed account deletion.
 - Demo seed command, health probe, manifest/robots/sitemap, branded 404 and error
-  boundary, and loading skeletons.
+  boundary, loading skeletons, and reproducible Playwright screenshots.
+- Hardening response headers (CSP frame-ancestors, nosniff, referrer and
+  permissions policy).
 - 85 unit tests, typecheck, lint, and a production build gate.
 
 ### Security
