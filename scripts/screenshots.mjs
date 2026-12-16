@@ -19,6 +19,13 @@ const outDir = path.resolve("docs/screenshots");
 async function settle(page) {
   await page.waitForLoadState("load").catch(() => {});
   await page.evaluate(() => document.fonts?.ready).catch(() => {});
+  // Toasts would otherwise sit on top of the capture.
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const dismiss = page.getByRole("button", { name: "Dismiss notification" });
+    if (!(await dismiss.count())) break;
+    await dismiss.first().click().catch(() => {});
+    await page.waitForTimeout(120);
+  }
   await page.waitForTimeout(450);
 }
 
@@ -67,6 +74,24 @@ async function main() {
   });
   await settle(page);
   await page.screenshot({ path: path.join(outDir, "editor-run.png") });
+
+  // Give the history page a few executions to show. These are real runs of the
+  // saved graph, started by the same API the editor uses.
+  await page.evaluate(async () => {
+    const list = await fetch("/api/workflows").then((response) => response.json());
+    const workflow = list.workflows.find(
+      (item) => item.name === "Welcome workflow",
+    );
+    if (!workflow) return;
+    for (let index = 0; index < 2; index += 1) {
+      await fetch(`/api/workflows/${workflow.id}/runs`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ scope: "FULL", nodeIds: [] }),
+      });
+    }
+  });
+  await page.waitForTimeout(600);
 
   await page.goto("/runs");
   await settle(page);
