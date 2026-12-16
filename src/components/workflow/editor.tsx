@@ -908,7 +908,7 @@ function Editor({ workflow }: { workflow: WorkflowDetail }) {
         <Button
           variant="secondary"
           size="icon"
-          className="hidden sm:inline-flex"
+          className="max-sm:hidden"
           onClick={() => setShortcutsOpen(true)}
           aria-label="Keyboard shortcuts"
           title="Keyboard shortcuts (?)"
@@ -919,7 +919,7 @@ function Editor({ workflow }: { workflow: WorkflowDetail }) {
         <Button
           variant="secondary"
           size="sm"
-          className="hidden sm:inline-flex"
+          className="max-sm:hidden"
           onClick={tidy}
           title="Auto layout"
         >
@@ -930,7 +930,7 @@ function Editor({ workflow }: { workflow: WorkflowDetail }) {
         <Button
           variant="secondary"
           size="sm"
-          className="hidden lg:inline-flex"
+          className="max-lg:hidden"
           onClick={() => {
             setTab("history");
             setSidebarOpen(true);
@@ -947,7 +947,7 @@ function Editor({ workflow }: { workflow: WorkflowDetail }) {
             size="sm"
             onClick={() => void startRun("SINGLE", [selectedNode.id])}
             title="Run only the selected node"
-            className="hidden sm:inline-flex"
+            className="max-sm:hidden"
           >
             <CirclePlay className="h-4 w-4" aria-hidden />
             <span className="hidden xl:inline">Run node</span>
