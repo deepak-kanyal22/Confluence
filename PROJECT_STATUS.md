@@ -27,8 +27,8 @@ destination remote has not been added.
 - **Local-first stack:** email+password auth (scrypt + DB sessions), SQLite via
   Prisma, an in-process concurrent DAG engine with SSE, sharp for image
   processing, and optional Gemini / OpenAI-compatible / Ollama providers.
-- **History:** brand-new git repository with no inherited commits. This repository
-  is licensed MIT; the reference project is untouched.
+- **History:** brand-new git repository with no inherited commits. No license is
+  granted for this repository; the reference project is untouched.
 - **Destination:** `https://github.com/deepak-kanyal22/Confluence.git` — verified
   empty and safe. **Do not push until the user approves.**
 

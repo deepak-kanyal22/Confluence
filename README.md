@@ -182,7 +182,3 @@ Planned improvements:
 - Import/export of a workflow pack and version history.
 
 See [CHANGELOG.md](CHANGELOG.md) for the development history.
-
-## License
-
-MIT — see [LICENSE](LICENSE).
