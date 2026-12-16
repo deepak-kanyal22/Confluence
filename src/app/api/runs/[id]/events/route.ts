@@ -7,8 +7,16 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 const TERMINAL = new Set(["SUCCESS", "FAILED", "PARTIAL", "CANCELLED"]);
+const INTERRUPTED = "Run was interrupted before it finished.";
 
 type Context = { params: Promise<{ id: string }> };
+
+function loadRun(id: string, userId: string) {
+  return prisma.run.findFirst({
+    where: { id, userId },
+    include: { nodeRuns: { orderBy: { startedAt: "asc" } } },
+  });
+}
 
 /**
  * Server-Sent Events stream for one run.
@@ -24,28 +32,27 @@ export async function GET(request: Request, { params }: Context) {
 
   try {
     const { id } = await params;
-    const run = await prisma.run.findFirst({
-      where: { id, userId: auth.user.id },
-      include: {
-        nodeRuns: { orderBy: { startedAt: "asc" } },
-      },
-    });
+    let run = await loadRun(id, auth.user.id);
     if (!run) return fail(404, "Run not found");
 
     let status = run.status;
     if (status === "RUNNING" && !isRunActive(run.id)) {
-      // The process that owned this run is gone (restart or deploy).
-      status = "FAILED";
-      await prisma.run
-        .update({
-          where: { id: run.id },
-          data: {
-            status: "FAILED",
-            error: "Run was interrupted before it finished.",
-            finishedAt: new Date(),
-          },
+      // The process that owned this run is gone (restart or deploy), or the
+      // run finished between our read and the registry check. Claim it
+      // atomically so a fast successful run is never reported as interrupted.
+      const claimed = await prisma.run
+        .updateMany({
+          where: { id: run.id, status: "RUNNING" },
+          data: { status: "FAILED", error: INTERRUPTED, finishedAt: new Date() },
         })
-        .catch(() => {});
+        .catch(() => ({ count: 0 }));
+      if (claimed.count > 0) {
+        status = "FAILED";
+        run = { ...run, error: INTERRUPTED, finishedAt: new Date() };
+      } else {
+        run = (await loadRun(id, auth.user.id)) ?? run;
+        status = run.status;
+      }
     }
 
     const snapshot = {
@@ -55,10 +62,7 @@ export async function GET(request: Request, { params }: Context) {
         workflowId: run.workflowId,
         status,
         scope: run.scope,
-        error:
-          status === "FAILED" && run.status === "RUNNING"
-            ? "Run was interrupted before it finished."
-            : run.error,
+        error: run.error,
         durationMs: run.durationMs,
         startedAt: run.startedAt.toISOString(),
         finishedAt: run.finishedAt?.toISOString() ?? null,
