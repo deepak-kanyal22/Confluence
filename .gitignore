@@ -48,3 +48,6 @@ prisma/*.db
 prisma/*.db-journal
 *.sqlite
 *.sqlite-journal
+
+# deployment backups (contain database + uploads)
+/backups/

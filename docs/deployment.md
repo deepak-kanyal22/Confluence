@@ -78,13 +78,21 @@ deploy or drain active runs through the runs page.
 
 ## Docker
 
-There is no committed Dockerfile yet. A production image needs:
+The repository includes a production `Dockerfile`, `docker-compose.yml`, and
+`deploy/Caddyfile` for a single-server deployment with persistent storage and
+automatic HTTPS. They keep the app as one long-lived process and store SQLite
+and uploads on a Docker volume:
 
-- a multi-stage build with `npm ci` and `npm run build`;
-- `next.config.ts` set to `output: "standalone"`;
-- `sharp` and Prisma native binaries built for the target platform;
-- a volume for `prisma/` and `.data/`, and `DATABASE_URL` pointing into it;
-- `AUTH_SECRET` and `APP_URL` supplied at runtime.
+- `DATABASE_URL=file:/data/confluence.db`
+- `DATA_DIR=/data/uploads`
+- build-time `APP_URL` (baked into `robots.txt` / `sitemap.xml`; rebuild if the
+  domain changes);
+- runtime `AUTH_SECRET`, `DOMAIN`, `APP_URL`, and optional AI variables.
+
+See [deployment-oci.md](deployment-oci.md) for the complete Oracle Cloud Always
+Free walkthrough, including firewall rules, backups, updates, and security notes.
+The image is built for the host architecture because `sharp` and Prisma ship
+native binaries.
 
 ## Health checks
 

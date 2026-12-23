@@ -1,0 +1,6 @@
+{$DOMAIN} {
+	# No compression/response buffering: run progress is streamed over SSE.
+	reverse_proxy app:3000 {
+		flush_interval -1
+	}
+}

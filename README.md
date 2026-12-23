@@ -86,7 +86,8 @@ npm start
 Execution is **in-process**. Run a single Node server (or a single instance with
 durable storage). Serverless platforms that freeze or replicate functions need
 an external queue and a shared uploads volume — see
-[deployment notes](docs/deployment.md).
+[deployment notes](docs/deployment.md) and the
+[Oracle Cloud Always Free guide](docs/deployment-oci.md).
 
 ## Environment
 

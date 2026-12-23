@@ -1,0 +1,65 @@
+name: confluence
+
+# Single app replica by design: runs, cancel controllers, SSE subscribers, and
+# rate-limit buckets live in this process, and SQLite is a single local file.
+# The app port is not published on the host; Caddy terminates TLS.
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Static metadata routes are rendered at build time with APP_URL.
+        APP_URL: ${APP_URL:?Set APP_URL in .env}
+    image: confluence:local
+    init: true
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+      # Both files must live on the persistent volume, never in the layer.
+      DATABASE_URL: file:/data/confluence.db
+      DATA_DIR: /data/uploads
+    volumes:
+      - confluence-data:/data
+    expose:
+      - "3000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    stop_grace_period: 30s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  confluence-data:
+  caddy-data:
+  caddy-config:

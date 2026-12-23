@@ -1,0 +1,18 @@
+# Never send local secrets, data, dependencies, or build output to the daemon.
+.git
+.github
+.gitignore
+.next
+node_modules
+coverage
+backups
+.env
+.env.*
+!.env.example
+.data
+prisma/*.db
+prisma/*.db-*
+prisma/*.sqlite
+prisma/*.sqlite-*
+*.log
+.DS_Store
