@@ -2,14 +2,19 @@ import { NextResponse, type NextRequest } from "next/server";
 import { basicAuthConfig, isBasicAuthAuthorized } from "@/lib/basic-auth";
 
 const PROTECTED = ["/dashboard", "/workflows", "/runs", "/settings"];
-const AUTH_PAGES = ["/sign-in", "/sign-up"];
 
 /**
  * Request gate. When APP_BASIC_AUTH_USER/APP_BASIC_AUTH_HASH are configured,
  * every route (pages and APIs) requires HTTP Basic Auth before anything else
- * runs. Otherwise it only checks that a session cookie exists for page routes
- * — the cookie's validity, expiry and ownership are verified server-side in
- * every page and route handler, so this remains a fast UX redirect.
+ * runs. Otherwise it only checks that a session cookie exists for protected
+ * page routes — the cookie's validity, expiry and ownership are verified
+ * server-side in every page and route handler, so this remains a fast UX
+ * redirect.
+ *
+ * Auth pages are never redirected here from a cookie alone: a cookie may be
+ * stale (e.g. after a database reset on an ephemeral deploy), and bouncing
+ * /sign-in -> /dashboard -> /sign-in would loop. The auth pages validate the
+ * session themselves and redirect signed-in users to the dashboard.
  */
 export default async function proxy(request: NextRequest) {
   if (
@@ -38,13 +43,6 @@ export default async function proxy(request: NextRequest) {
     url.pathname = "/sign-in";
     url.search = "";
     url.searchParams.set("next", `${pathname}${search}`);
-    return NextResponse.redirect(url);
-  }
-
-  if (hasCookie && AUTH_PAGES.includes(pathname)) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
-    url.search = "";
     return NextResponse.redirect(url);
   }
 
