@@ -79,15 +79,18 @@ deploy or drain active runs through the runs page.
 ## Docker
 
 The repository includes a production `Dockerfile`, `docker-compose.yml`, and
-`deploy/Caddyfile` for a single-server deployment with persistent storage and
-automatic HTTPS. They keep the app as one long-lived process and store SQLite
-and uploads on a Docker volume:
+`deploy/Caddyfile` for a single-server deployment with persistent storage,
+automatic HTTPS, and an HTTP Basic Auth gate (Caddy's `basic_auth`) in front of
+every route. They keep the app as one long-lived process and store SQLite and
+uploads on a Docker volume:
 
 - `DATABASE_URL=file:/data/confluence.db`
 - `DATA_DIR=/data/uploads`
 - build-time `APP_URL` (baked into `robots.txt` / `sitemap.xml`; rebuild if the
   domain changes);
-- runtime `AUTH_SECRET`, `DOMAIN`, `APP_URL`, and optional AI variables.
+- runtime `AUTH_SECRET`, `DOMAIN`, `APP_URL`, `BASIC_AUTH_USER`,
+  `BASIC_AUTH_HASH` (bcrypt hash from `caddy hash-password`, not plaintext),
+  and optional AI variables.
 
 See [deployment-oci.md](deployment-oci.md) for the complete Oracle Cloud Always
 Free walkthrough, including firewall rules, backups, updates, and security notes.

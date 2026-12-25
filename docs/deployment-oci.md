@@ -8,8 +8,11 @@ The deployment keeps the app's single-process architecture:
 
 - one `app` container, **never replicated**;
 - SQLite and uploads on the `confluence-data` Docker volume at `/data`;
-- Caddy as the only public service (ports 80/443);
-- `AI_PROVIDER=none` so the deployment uses no paid external AI APIs.
+- Caddy as the only public service (ports 80/443), behind an HTTP Basic Auth
+  gate configured by `BASIC_AUTH_USER` / `BASIC_AUTH_HASH`, so only operators
+  with that login can reach the app, its sign-up form, and any AI keys;
+- `AI_PROVIDER=none` by default, so the deployment uses no paid external AI
+  APIs. Add provider keys later only because the Basic Auth gate protects them.
 
 ## What you need
 
@@ -99,13 +102,24 @@ git clone https://github.com/deepak-kanyal22/Confluence.git
 cd Confluence
 ```
 
-Create `.env` on the server (never commit it):
+First generate a password hash for the Caddy HTTP Basic Auth prompt — this is
+the operator login that protects the whole site, including sign-up and any AI
+provider keys:
+
+```bash
+docker run --rm caddy:2-alpine caddy hash-password --plaintext 'REPLACE_WITH_A_STRONG_PASSWORD'
+```
+
+Copy the printed `$2a$...` hash, then create `.env` on the server (never commit
+it):
 
 ```bash
 cat > .env <<'EOF'
 DOMAIN="confluence.example.com"
 APP_URL="https://confluence.example.com"
 AUTH_SECRET="REPLACE_WITH_OPENSSL_OUTPUT"
+BASIC_AUTH_USER="admin"
+BASIC_AUTH_HASH='REPLACE_WITH_CADDY_HASH'
 AI_PROVIDER="none"
 MAX_UPLOAD_MB="10"
 EOF
@@ -118,10 +132,17 @@ Replace the placeholder values:
 - `APP_URL`: the full public HTTPS origin, no trailing slash.
 - `AUTH_SECRET`: paste the output of `openssl rand -base64 32` (32+ random
   bytes). Keep it stable across restarts.
+- `BASIC_AUTH_USER` / `BASIC_AUTH_HASH`: the username and bcrypt hash for the
+  HTTP Basic Auth gate in `deploy/Caddyfile`. Keep the hash in single quotes so
+  Compose preserves its `$` characters; never store the plaintext password in
+  `.env` or the Caddyfile. Change the password later by generating a new hash
+  and running `docker compose up -d` (no rebuild needed).
 - `AI_PROVIDER="none"` disables LLM nodes and requires no API keys. Every other
-  node and feature works offline. If you later enable Gemini,
-  OpenAI-compatible, or Ollama, add the provider variables from
-  `.env.example`; paid provider usage is your responsibility.
+  node and feature works offline. To enable Gemini, OpenAI-compatible, or
+  Ollama later, add the provider variables from `.env.example` (for example
+  `AI_PROVIDER="gemini"` and `GEMINI_API_KEY`) and run `docker compose up -d`.
+  The Basic Auth gate keeps strangers from spending your key's quota; use a
+  dedicated key with a spending/quota cap and never commit `.env`.
 
 Docker Compose overrides the storage paths for the container, so both the
 database and uploads land on the persistent volume:
@@ -144,15 +165,19 @@ app entrypoint runs `prisma migrate deploy` before starting Next.js, and waits
 for `/api/health` before starting Caddy. Build-time `APP_URL` is passed from
 `.env` so the generated `robots.txt` and `sitemap.xml` contain your real domain.
 
-Open `https://confluence.example.com`. The deployment is healthy when:
+Open `https://confluence.example.com` — Caddy first prompts for the
+`BASIC_AUTH_USER` username and password you configured. After that the
+deployment is healthy when:
 
 ```bash
-curl -fsS https://confluence.example.com/api/health
+curl -fsS -u 'admin:REPLACE_WITH_A_STRONG_PASSWORD' \
+  https://confluence.example.com/api/health
 ```
 
 returns `"status":"ok"` and `"database":true` (HTTP 200), and the UI lets you
 sign up, create a workflow, run it, stream progress live, and upload/crop an
-image.
+image. Without credentials every route, including `/api/health`, returns HTTP
+401.
 
 ## 6. Operations
 
@@ -177,6 +202,19 @@ docker compose up -d --build
 ```
 
 The rebuild is required because `APP_URL` is baked into static metadata routes.
+
+### Change Basic Auth credentials or AI provider settings
+
+Edit `.env` (for a new password, generate a new hash with `caddy hash-password`
+as in section 4), then recreate the containers:
+
+```bash
+docker compose up -d
+```
+
+No rebuild is needed unless `DOMAIN` or `APP_URL` changed. Provider keys are
+read when the app container starts; active runs are interrupted by the
+recreate, so drain them first.
 
 ### Back up and restore
 
@@ -211,12 +249,15 @@ automatically; they are not part of the app backup. If running commands without
 ## Security notes
 
 - Keep `.env` out of Git and readable only by the deployment user (`chmod 600`).
+  It holds `AUTH_SECRET`, the Basic Auth hash, and any AI provider keys.
 - Keep port `3000` closed in OCI and on the host firewall.
-- Registration is open with no email verification or password reset. With
-  `AI_PROVIDER=none`, there is no provider spend; if you add paid AI API keys,
-  anyone who can sign up can consume that quota. Put an access layer in front
-  (for example Caddy basic auth or a private network/VPN) before sharing a
-  public URL with paid keys.
+- Caddy HTTP Basic Auth (`BASIC_AUTH_USER` / `BASIC_AUTH_HASH`) gates every
+  route, so only operators with that login reach Confluence. Inside the app,
+  registration is still open with no email verification, password reset, or
+  per-user roles; anyone with the Basic Auth login can sign up and, if paid AI
+  keys are configured, consume their quota. Keep the Basic Auth login private,
+  use provider keys with spending/quota caps, or restrict access to a private
+  network/VPN before sharing broadly.
 - Rate limits are kept in memory and reset on restart.
 - Run only one app container against the volume. Never scale this compose
   service to multiple replicas or move it to a serverless platform without

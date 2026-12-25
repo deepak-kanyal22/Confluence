@@ -1,4 +1,12 @@
 {$DOMAIN} {
+	# Gate the whole site (including sign-up) so only operators with these
+	# credentials can reach Confluence. Values come from .env as
+	# BASIC_AUTH_USER and BASIC_AUTH_HASH (a bcrypt hash from
+	# `caddy hash-password`; never put the plaintext password here).
+	basic_auth {
+		{$BASIC_AUTH_USER} {$BASIC_AUTH_HASH}
+	}
+
 	# No compression/response buffering: run progress is streamed over SSE.
 	reverse_proxy app:3000 {
 		flush_interval -1
