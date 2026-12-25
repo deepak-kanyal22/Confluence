@@ -63,7 +63,7 @@ function geminiConfig(): ProviderConfig {
       process.env.GEMINI_BASE_URL?.trim() ||
       "https://generativelanguage.googleapis.com/v1beta",
     apiKey,
-    model: process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash-lite",
+    model: process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite",
     configured: Boolean(apiKey),
   };
 }

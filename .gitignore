@@ -46,8 +46,12 @@ next-env.d.ts
 /.data/
 prisma/*.db
 prisma/*.db-journal
+prisma/*.db-wal
+prisma/*.db-shm
 *.sqlite
 *.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
 
 # deployment backups (contain database + uploads)
 /backups/

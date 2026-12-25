@@ -100,7 +100,7 @@ an external queue and a shared uploads volume — see
 | `DATA_DIR` | no | Upload root (default `.data`) |
 | `AI_PROVIDER` | no | `auto`, `gemini`, `openai`, `ollama`, or `none` |
 | `GEMINI_API_KEY` | no | Enables Gemini |
-| `GEMINI_MODEL` | no | Default `gemini-2.5-flash-lite` |
+| `GEMINI_MODEL` | no | Default `gemini-3.5-flash-lite` |
 | `OPENAI_API_KEY` | no | Enables any OpenAI-compatible endpoint |
 | `OPENAI_BASE_URL` | no | Default `https://api.openai.com/v1` |
 | `OPENAI_MODEL` | no | Default `gpt-4o-mini` |

@@ -167,7 +167,7 @@ Serves an upload owned by the signed-in account with immutable cache headers and
   "activeProvider": null,
   "mode": "auto",
   "providers": [
-    { "id": "gemini", "label": "Google Gemini", "model": "gemini-2.5-flash-lite", "configured": false }
+    { "id": "gemini", "label": "Google Gemini", "model": "gemini-3.5-flash-lite", "configured": false }
   ]
 }
 ```
@@ -175,7 +175,7 @@ Serves an upload owned by the signed-in account with immutable cache headers and
 ### `GET|PATCH /api/settings`
 
 ```json
-{ "defaultProvider": "auto", "defaultModel": "gemini-2.5-flash-lite" }
+{ "defaultProvider": "auto", "defaultModel": "gemini-3.5-flash-lite" }
 ```
 
 `defaultProvider` must be `auto`, `gemini`, `openai`, or `ollama`. The saved
