@@ -97,6 +97,64 @@ Free walkthrough, including firewall rules, backups, updates, and security notes
 The image is built for the host architecture because `sharp` and Prisma ship
 native binaries.
 
+## Render (Docker)
+
+The repository ships a multi-stage `Dockerfile` that builds and runs Confluence
+as one long-lived process with Prisma migrations applied on startup
+(`deploy/docker-entrypoint.sh`). The current live demo is hosted on **Render
+Free** with these settings:
+
+- **Service type:** Web Service → Existing Image / Dockerfile, **single instance**
+  (never scale to multiple replicas — runs, SSE subscribers, and the SQLite file
+  are per-instance).
+- **Repository:** public Git repo, branch `main`, **Dockerfile Path**
+  `./Dockerfile`. Public-repo services do not auto-deploy; after pushing code,
+  click **Manual Deploy → Deploy latest commit** in Render.
+- **Health Check Path:** leave **blank**. `/api/health` sits behind the app-level
+  Basic Auth gate and returns 401 without credentials, so a path check would
+  fail; Render's default TCP check works.
+- **Environment variables** (never commit these; never place the plaintext Basic
+  Auth password in Render):
+
+  | Variable | Value |
+  | --- | --- |
+  | `APP_URL` | `https://<service>.onrender.com` — baked into `robots.txt` / `sitemap.xml` at build time; rebuild if the URL changes |
+  | `PORT` | `10000` |
+  | `AUTH_SECRET` | 32+ random bytes (`openssl rand -base64 32`) |
+  | `DATABASE_URL` | `file:/data/confluence.db` |
+  | `DATA_DIR` | `/data` (the app appends `/uploads` itself) |
+  | `AI_PROVIDER` | `gemini` (or `openai` / `ollama` / `none`) |
+  | `GEMINI_API_KEY` | provider key, runtime only |
+  | `GEMINI_MODEL` | e.g. `gemini-3.5-flash-lite` |
+  | `MAX_UPLOAD_MB` | optional, default `10` |
+  | `APP_BASIC_AUTH_USER` | operator username for the built-in gate |
+  | `APP_BASIC_AUTH_HASH` | `scrypt-b64:...` hash from `npm run auth:hash -- '<password>'` |
+
+- **Build args:** the `Dockerfile` declares only `ARG APP_URL`; provider keys and
+  secrets are runtime environment variables and are not embedded in image layers.
+  The build stage installs `openssl` and `ca-certificates` so Prisma detects the
+  correct engine for the Debian Bookworm runtime.
+- **Image:** `node:20-bookworm-slim` at runtime, with `sharp` and Prisma engines
+  installed by `npm ci` and `prisma generate`. The first build may print harmless
+  npm peer-dependency warnings (ESLint 10 vs. `eslint-config-next` plugins) and a
+  Prisma deprecation notice for `package.json#prisma`.
+
+### Render Free storage caveat
+
+Render Free has **no persistent disk**. The `/data` directory (SQLite database
+and uploads) is **ephemeral** and is wiped whenever the instance:
+
+- sleeps after ~15 minutes without traffic (the next request cold-starts in
+  roughly 30–60 seconds with an empty database),
+- is restarted with **Restart service**, or
+- is replaced by a **Manual Deploy** or Render maintenance.
+
+Environment variables and the Basic Auth gate persist; user accounts, workflows,
+runs, and uploads do not, so users must sign up again after a reset. For durable
+storage, attach a persistent disk to a paid Render instance (mounted at `/data`)
+or move SQLite/uploads to external managed storage. Keep Basic Auth enabled
+whenever provider keys are configured, since signup is open.
+
 ## HTTP Basic Auth gate
 
 The Docker Compose stack puts Caddy's `basic_auth` in front of every route

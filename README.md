@@ -85,7 +85,15 @@ npm start
 
 Execution is **in-process**. Run a single Node server (or a single instance with
 durable storage). Serverless platforms that freeze or replicate functions need
-an external queue and a shared uploads volume — see
+an external queue and a shared uploads volume.
+
+The included `Dockerfile` deploys directly to **Render** as a single Docker web
+service — see the [Render deployment notes](docs/deployment.md#render-docker).
+The current live demo runs this way, on Render Free, with the app-level Basic
+Auth gate enabled; note that Render Free's disk is ephemeral, so accounts,
+workflows, runs, and uploads reset on sleep, restart, or redeploy.
+
+For a self-managed VM with Docker Compose, Caddy, and persistent storage, see
 [deployment notes](docs/deployment.md) and the
 [Oracle Cloud Always Free guide](docs/deployment-oci.md).
 
