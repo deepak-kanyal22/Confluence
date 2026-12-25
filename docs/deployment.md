@@ -106,9 +106,10 @@ Platforms that run the app container directly without Caddy (for example
 Render) can enable the built-in app-level gate instead. Set both:
 
 - `APP_BASIC_AUTH_USER` — operator username;
-- `APP_BASIC_AUTH_HASH` — an scrypt hash generated locally with
-  `npm run auth:hash -- 'YourStrongPassword'` (never store the plaintext
-  password in the environment).
+- `APP_BASIC_AUTH_HASH` — an environment-safe scrypt hash (`scrypt-b64:...`)
+  generated locally with `npm run auth:hash -- 'YourStrongPassword'` (never
+  store the plaintext password in the environment; the encoded form avoids
+  dotenv expanding the `$` characters in a raw hash).
 
 When configured, every routed request (pages, APIs, uploads, and `/api/health`)
 requires the browser/curl Basic Auth login. Hashed Next.js build assets under

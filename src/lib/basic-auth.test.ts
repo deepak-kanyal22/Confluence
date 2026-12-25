@@ -2,6 +2,7 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { hashPassword } from "@/lib/auth/password";
 import {
   basicAuthConfig,
+  encodeBasicAuthHash,
   isBasicAuthAuthorized,
   parseBasicAuthorization,
   resetBasicAuthCache,
@@ -57,6 +58,15 @@ describe("app-level basic auth", () => {
     await expect(
       isBasicAuthAuthorized(header("admin", "correct horse battery staple")),
     ).resolves.toBe(true);
+  });
+
+  it("accepts the environment-safe encoded hash from npm run auth:hash", async () => {
+    process.env.APP_BASIC_AUTH_USER = "admin";
+    process.env.APP_BASIC_AUTH_HASH = encodeBasicAuthHash(passwordHash);
+    await expect(
+      isBasicAuthAuthorized(header("admin", "correct horse battery staple")),
+    ).resolves.toBe(true);
+    await expect(isBasicAuthAuthorized(header("admin", "wrong"))).resolves.toBe(false);
   });
 
   it("rejects wrong passwords, usernames, and malformed headers", async () => {

@@ -107,7 +107,7 @@ an external queue and a shared uploads volume — see
 | `OLLAMA_BASE_URL` | no | Opt in to Ollama, e.g. `http://localhost:11434/v1` |
 | `OLLAMA_MODEL` | no | Default `llama3.2` |
 | `APP_BASIC_AUTH_USER` | no | App-level HTTP Basic Auth username (platforms without Caddy) |
-| `APP_BASIC_AUTH_HASH` | no | scrypt hash from `npm run auth:hash -- 'password'`; set with the user to enable the gate |
+| `APP_BASIC_AUTH_HASH` | no | Environment-safe scrypt hash from `npm run auth:hash -- 'password'`; set with the user to enable the gate |
 
 `AI_PROVIDER=auto` picks the first configured provider in the order Gemini →
 OpenAI-compatible → Ollama. A node-level provider always wins. The default

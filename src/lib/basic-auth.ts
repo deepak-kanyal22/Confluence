@@ -19,6 +19,24 @@ const CACHE_MAX_ENTRIES = 256;
 // changing the password or username invalidates old entries immediately.
 const verified = new Map<string, number>();
 
+const ENCODED_HASH_PREFIX = "scrypt-b64:";
+
+/**
+ * Wrap a scrypt hash as an environment-safe token. Raw hashes contain `$`
+ * separators, which dotenv expansion (used by `next start` for `.env` files)
+ * would treat as variable references. Base64 output has no `$`.
+ */
+export function encodeBasicAuthHash(hash: string): string {
+  return `${ENCODED_HASH_PREFIX}${Buffer.from(hash, "utf8").toString("base64")}`;
+}
+
+function decodeBasicAuthHash(value: string): string {
+  if (!value.startsWith(ENCODED_HASH_PREFIX)) return value;
+  const payload = value.slice(ENCODED_HASH_PREFIX.length);
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(payload)) return "";
+  return Buffer.from(payload, "base64").toString("utf8");
+}
+
 export type BasicAuthConfig = { user: string; hash: string };
 
 export function basicAuthConfig(): BasicAuthConfig | null {
@@ -96,7 +114,10 @@ export async function isBasicAuthAuthorized(
   if (!credentials) return false;
   if (!constantTimeEqualText(credentials.user, config.user)) return false;
 
-  const ok = await verifyPassword(config.hash, credentials.password);
+  const ok = await verifyPassword(
+    decodeBasicAuthHash(config.hash),
+    credentials.password,
+  );
   if (ok) remember(key, now);
   return ok;
 }
