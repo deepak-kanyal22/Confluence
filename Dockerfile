@@ -21,6 +21,12 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1 \
     DATABASE_URL="file:/tmp/build.db" \
     AUTH_SECRET="build-only-placeholder-not-used-at-runtime-0000000000"
+# Prisma needs OpenSSL at build time to detect the engine ABI. Without it the
+# build stage falls back to debian-openssl-1.1.x, but `npm ci` in the deps
+# stage generated the OpenSSL 3 engine for bookworm, so page generation fails.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends openssl ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
 # Baked into static metadata routes (robots.txt, sitemap.xml) at build time.
 ARG APP_URL
 ENV APP_URL=${APP_URL}
