@@ -120,6 +120,26 @@ closed (every request is rejected) and the site stays locked until both are
 provided. Leave both unset to disable the gate (default for local development
 and the Oracle/Caddy deployment).
 
+## Protecting API keys
+
+- Store provider credentials only in server-side environment variables: `.env`
+  on a VM (`chmod 600`, never committed) or the hosting platform's secret/env
+  dashboard. Never paste a real key into `.env.example`, docs, or chat.
+- Do not add a `NEXT_PUBLIC_` prefix to provider keys; that would inline them
+  into the browser bundle. Client-visible responses expose only provider IDs,
+  models, and a `configured` boolean.
+- `.env` / `.env.*` are gitignored and excluded from the Docker build context
+  (`.dockerignore`). The Dockerfile declares only `ARG APP_URL`, so provider
+  keys are runtime-only and are not embedded in image layers — including on
+  Render, which otherwise passes env vars as Docker build arguments.
+- Provider error text is redacted against the configured key before it is
+  stored in a run or returned to the UI, in case an upstream API echoes a
+  credential in an error body.
+- Use dedicated keys with spending/quota caps rather than personal keys, and
+  rotate them if they are ever exposed. Keep the Basic Auth gate enabled
+  whenever keys are configured: signup is open, so an ungated URL lets anyone
+  spend your quota.
+
 ## Health checks
 
 Point your orchestrator at `GET /api/health`. It returns 200 when SQLite answers

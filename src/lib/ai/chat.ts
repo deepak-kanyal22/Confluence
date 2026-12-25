@@ -1,6 +1,7 @@
 import "server-only";
 import type { ProviderConfig } from "@/lib/env";
 import { imageToDataUrl } from "@/lib/uploads";
+import { redactSecrets } from "@/lib/ai/redact";
 
 export class ProviderUnavailableError extends Error {}
 
@@ -25,23 +26,27 @@ export type ChatResponse = {
 
 const REQUEST_TIMEOUT_MS = 90_000;
 
-async function errorMessage(response: Response): Promise<string> {
+async function errorMessage(
+  response: Response,
+  secrets: Array<string | null | undefined>,
+): Promise<string> {
   const raw = await response.text().catch(() => "");
   if (!raw) return `HTTP ${response.status}`;
+  let message: string | undefined;
   try {
     const parsed = JSON.parse(raw) as {
       error?: { message?: string } | string;
       message?: string;
     };
-    const message =
+    message =
       typeof parsed.error === "string"
         ? parsed.error
         : (parsed.error?.message ?? parsed.message);
-    if (message) return `${response.status}: ${message.slice(0, 300)}`;
   } catch {
     // Not JSON — fall through to the raw body.
   }
-  return `${response.status}: ${raw.slice(0, 300)}`;
+  const text = message ? `${response.status}: ${message.slice(0, 300)}` : `${response.status}: ${raw.slice(0, 300)}`;
+  return redactSecrets(text, secrets);
 }
 
 function clampTemperature(value: number | undefined): number {
@@ -151,7 +156,9 @@ async function geminiGenerate(input: {
   );
 
   if (!response.ok) {
-    throw new Error(`Gemini request failed — ${await errorMessage(response)}`);
+    throw new Error(
+      `Gemini request failed — ${await errorMessage(response, [input.provider.apiKey])}`,
+    );
   }
 
   const data = (await response.json()) as {
@@ -232,7 +239,7 @@ async function openAiGenerate(input: {
 
   if (!response.ok) {
     throw new Error(
-      `${input.provider.label} request failed — ${await errorMessage(response)}`,
+      `${input.provider.label} request failed — ${await errorMessage(response, [input.provider.apiKey])}`,
     );
   }
 
