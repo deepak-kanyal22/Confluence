@@ -11,19 +11,6 @@ endpoint, or Ollama.
 
 ![Confluence landing page](docs/screenshots/landing.png)
 
-## Live demo
-
-**<https://confluence-create.onrender.com>** — deployed on Render Free (Docker).
-
-The live site is protected by an operator-level HTTP Basic Auth gate; the
-credentials are shared privately and are not stored in this repository. After
-passing the gate, create your own account with **Sign up**.
-
-Render Free notes: the instance sleeps after ~15 minutes of inactivity (the
-first visit takes about a minute to wake), and its `/data` disk is ephemeral —
-accounts, workflows, runs, and uploads reset on sleep, restart, or redeploy.
-Source changes are deployed manually; the repository does not auto-deploy.
-
 ## Highlights
 
 - **Visual canvas** built on React Flow with typed handles, dynamic input and
