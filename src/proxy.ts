@@ -1,14 +1,31 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { basicAuthConfig, isBasicAuthAuthorized } from "@/lib/basic-auth";
 
 const PROTECTED = ["/dashboard", "/workflows", "/runs", "/settings"];
 const AUTH_PAGES = ["/sign-in", "/sign-up"];
 
 /**
- * Edge-level route gate. It only checks that a session cookie exists — the
- * cookie's validity, expiry and ownership are verified server-side in every
- * page and route handler, so this remains a fast UX redirect.
+ * Request gate. When APP_BASIC_AUTH_USER/APP_BASIC_AUTH_HASH are configured,
+ * every route (pages and APIs) requires HTTP Basic Auth before anything else
+ * runs. Otherwise it only checks that a session cookie exists for page routes
+ * — the cookie's validity, expiry and ownership are verified server-side in
+ * every page and route handler, so this remains a fast UX redirect.
  */
-export default function proxy(request: NextRequest) {
+export default async function proxy(request: NextRequest) {
+  if (
+    basicAuthConfig() &&
+    !(await isBasicAuthAuthorized(request.headers.get("authorization")))
+  ) {
+    return new NextResponse("Authentication required.\n", {
+      status: 401,
+      headers: {
+        "WWW-Authenticate": 'Basic realm="Confluence", charset="UTF-8"',
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  }
+
   const { pathname, search } = request.nextUrl;
   const hasCookie = request.cookies.has("confluence_session");
 
@@ -36,6 +53,9 @@ export default function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico|icon.svg|.*\\.(?:svg|png|jpg|jpeg|webp|gif|ico|css|js|woff2?)$).*)",
+    // Route pages, APIs, uploads, health, and metadata through the gate.
+    // Hashed build assets contain no user data and are skipped to avoid a
+    // scrypt/cache lookup on every chunk request.
+    "/((?!_next/static|_next/image|_next/webpack-hmr).*)",
   ],
 };

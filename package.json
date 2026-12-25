@@ -17,6 +17,7 @@
     "db:studio": "prisma studio",
     "postinstall": "prisma generate",
     "db:seed": "tsx prisma/seed.ts",
+    "auth:hash": "tsx scripts/hash-password.ts",
     "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {

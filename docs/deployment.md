@@ -97,8 +97,32 @@ Free walkthrough, including firewall rules, backups, updates, and security notes
 The image is built for the host architecture because `sharp` and Prisma ship
 native binaries.
 
+## HTTP Basic Auth gate
+
+The Docker Compose stack puts Caddy's `basic_auth` in front of every route
+(`BASIC_AUTH_USER` + bcrypt `BASIC_AUTH_HASH`).
+
+Platforms that run the app container directly without Caddy (for example
+Render) can enable the built-in app-level gate instead. Set both:
+
+- `APP_BASIC_AUTH_USER` — operator username;
+- `APP_BASIC_AUTH_HASH` — an scrypt hash generated locally with
+  `npm run auth:hash -- 'YourStrongPassword'` (never store the plaintext
+  password in the environment).
+
+When configured, every routed request (pages, APIs, uploads, and `/api/health`)
+requires the browser/curl Basic Auth login. Hashed Next.js build assets under
+`/_next/static` and `/_next/image` are skipped so page loads do not pay the
+password-verification cost per asset; successful logins are cached in memory
+for five minutes. If only one of the two variables is set, the gate fails
+closed (every request is rejected) and the site stays locked until both are
+provided. Leave both unset to disable the gate (default for local development
+and the Oracle/Caddy deployment).
+
 ## Health checks
 
 Point your orchestrator at `GET /api/health`. It returns 200 when SQLite answers
-and 503 otherwise. The endpoint is public but exposes only status, uptime,
-latency, and whether AI is configured.
+and 503 otherwise. Externally the endpoint sits behind the chosen Basic Auth
+gate (Caddy on Oracle, app-level elsewhere); when reachable it exposes only
+status, uptime, latency, and whether AI is configured. Render's default TCP
+health check works without exempting this path from the app-level gate.
